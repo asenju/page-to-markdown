@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Settings | Page to Markdown</title>
+    <link rel="icon" href="icons/icon-32.png">
+    <link rel="preload" href="fonts/inter-var-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="fonts/playfair-var-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="family.css">
+    <link rel="stylesheet" href="options.css">
+    <script defer src="settings.js"></script>
+    <script defer src="options.js"></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <p><span class="mark" aria-hidden="true">M↓</span>Page to Markdown</p>
+        <h1>Settings</h1>
+      </header>
+      <fieldset id="preferences" disabled>
+        <section aria-labelledby="capture">
+          <h2 id="capture">Capture</h2>
+          <div class="row">
+            <label for="selectionOnly">Capture selected text</label>
+            <span id="selectionOnlyHelp">When you select text, capture only that part of the page.</span>
+            <input id="selectionOnly" type="checkbox" aria-describedby="selectionOnlyHelp">
+          </div>
+          <div class="row">
+            <label for="cleanMode">Clean mode</label>
+            <span id="cleanModeHelp">Skip hidden content, navigation, headers, footers and sidebars.</span>
+            <input id="cleanMode" type="checkbox" aria-describedby="cleanModeHelp">
+          </div>
+          <div class="row">
+            <label for="largePageMode">Large pages</label>
+            <span id="largePageModeHelp">Show progress, a cancel button and a shorter preview for long pages.</span>
+            <input id="largePageMode" type="checkbox" aria-describedby="largePageModeHelp">
+          </div>
+        </section>
+        <section aria-labelledby="output">
+          <h2 id="output">Markdown</h2>
+          <div class="row">
+            <label for="frontmatter">Frontmatter</label>
+            <span id="frontmatterHelp">Include all page details, only the title and source, or no YAML header.</span>
+            <select id="frontmatter" aria-describedby="frontmatterHelp">
+              <option value="full">Full</option>
+              <option value="minimal">Minimal</option>
+              <option value="none">None</option>
+            </select>
+          </div>
+          <div class="row">
+            <label for="images">Images</label>
+            <span id="imagesHelp">Keep image links, use their alt text or omit images entirely.</span>
+            <select id="images" aria-describedby="imagesHelp">
+              <option value="keep">Keep</option>
+              <option value="alt">Alt text only</option>
+              <option value="drop">Drop</option>
+            </select>
+          </div>
+          <div class="row">
+            <label for="stripTracking">Remove tracking parameters</label>
+            <span id="stripTrackingHelp">Remove trackers such as <code>utm_source</code> from links and the source URL.</span>
+            <input id="stripTracking" type="checkbox" aria-describedby="stripTrackingHelp">
+          </div>
+          <div class="row">
+            <label for="codeLanguage">Detect code language</label>
+            <span id="codeLanguageHelp">Label code blocks with the language specified on the page.</span>
+            <input id="codeLanguage" type="checkbox" aria-describedby="codeLanguageHelp">
+          </div>
+          <div class="row">
+            <label for="tableOfContents">Table of contents</label>
+            <span id="tableOfContentsHelp">Add links to the headings at the top of the file.</span>
+            <input id="tableOfContents" type="checkbox" aria-describedby="tableOfContentsHelp">
+          </div>
+        </section>
+        <section aria-labelledby="popup">
+          <h2 id="popup">Popup</h2>
+          <div class="row">
+            <label for="autosave">Save drafts</label>
+            <span id="autosaveHelp">Save edits on this device and restore them when you reopen the same URL.</span>
+            <input id="autosave" type="checkbox" aria-describedby="autosaveHelp">
+          </div>
+          <div class="row">
+            <label for="shortcuts">Keyboard shortcuts</label>
+            <span id="shortcutsHelp">Use Cmd/Ctrl+S to download and Cmd/Ctrl+Shift+C to copy.</span>
+            <input id="shortcuts" type="checkbox" aria-describedby="shortcutsHelp">
+          </div>
+        </section>
+        <section aria-labelledby="downloads">
+          <h2 id="downloads">Downloads</h2>
+          <div class="row">
+            <label for="skipSaveAs">Skip Save As</label>
+            <span id="skipSaveAsHelp">Save directly to <code>Downloads/Markdown/</code> without asking for a location.</span>
+            <input id="skipSaveAs" type="checkbox" aria-describedby="skipSaveAsHelp">
+          </div>
+          <div class="row">
+            <label for="useTemplate">Use a filename template</label>
+            <span id="useTemplateHelp">Choose a naming pattern instead of using the page title alone.</span>
+            <input id="useTemplate" type="checkbox" aria-describedby="useTemplateHelp">
+          </div>
+          <div class="row template">
+            <label for="filenameTemplate">Filename template</label>
+            <span id="filenameTemplateHelp">Combine <code>{title}</code>, <code>{site}</code> and <code>{date}</code>. The extension adds <code>.md</code>.</span>
+            <input id="filenameTemplate" type="text" aria-describedby="filenameTemplateHelp"
+                   autocomplete="off" spellcheck="false" maxlength="180" disabled>
+          </div>
+        </section>
+      </fieldset>
+      <footer>
+        <p id="status" role="status">Loading settings…</p>
+        <button id="reset" type="button" disabled>Reset to defaults</button>
+      </footer>
+    </main>
+  </body>
+</html>

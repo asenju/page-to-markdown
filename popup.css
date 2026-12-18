@@ -1,0 +1,357 @@
+/* Page to Markdown popup. Tokens and fonts come from family.css. */
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  width: 480px;
+  height: 580px;
+  max-height: 600px;
+  margin: 0;
+  overflow: hidden;
+  background: var(--paper);
+  color: var(--text);
+  font: 400 13px/1.45 var(--sans);
+}
+
+button,
+input,
+textarea {
+  font: inherit;
+}
+
+button {
+  border: 0;
+  cursor: pointer;
+}
+
+button:disabled,
+input:disabled,
+textarea:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.shell {
+  display: flex;
+  height: 100%;
+  min-height: 0;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px 18px 14px;
+  overflow-y: auto;
+}
+
+.hero {
+  display: grid;
+  grid-template-columns: 30px 1fr;
+  gap: 12px;
+  align-items: start;
+}
+
+.mark {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  margin-top: 2px;
+  place-items: center;
+  background: var(--accent);
+  color: var(--on-accent);
+  font: 700 12px/1 var(--mono);
+}
+
+#settingsLink, .quiet {
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 500;
+  text-decoration: none;
+  padding: 0;
+  background: transparent;
+}
+
+#settingsLink {
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: end;
+  margin-top: 4px;
+}
+
+.hero > div:nth-child(2) {
+  grid-area: 1 / 2;
+}
+
+#settingsLink:hover, .quiet:hover {
+  text-decoration: underline;
+}
+
+#confirmPanel:not([hidden]) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: 8px;
+  padding: 8px;
+  background: var(--mist);
+  color: var(--on-mist);
+  font-size: 12px;
+}
+
+#confirmPanel button {
+  flex-shrink: 0;
+}
+
+#cancelButton { margin-left: auto; }
+
+progress {
+  appearance: none;
+  width: 100%;
+  height: 4px;
+  border: none;
+  border-radius: 0;
+  background: var(--rule);
+}
+
+progress::-webkit-progress-bar {
+  background: var(--rule);
+  border-radius: 0;
+}
+
+progress::-webkit-progress-value {
+  background: var(--accent);
+  border-radius: 0;
+}
+
+h1 {
+  margin: 0;
+  font: 600 22px/1.1 var(--serif);
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+
+.intro {
+  margin: 4px 0 0;
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+code {
+  color: var(--ink);
+  font: 500 0.9em var(--mono);
+}
+
+/* Status: a line on the hairline, not a card. */
+.status-card {
+  padding: 10px 0;
+  border-top: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+}
+
+.status-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 13.5px;
+}
+
+.status-row strong {
+  overflow: hidden;
+  font-weight: 600;
+  color: var(--ink);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.status-dot {
+  width: 7px;
+  height: 7px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.status-dot.is-working {
+  background: var(--copper);
+  animation: working 1s ease-in-out infinite;
+}
+
+.status-dot.is-error {
+  background: var(--danger);
+}
+
+@keyframes working {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+
+.status-card p {
+  margin: 2px 0 0 15px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.badge {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.warning-panel {
+  flex: 0 0 auto;
+  max-height: 100px;
+  overflow: auto;
+  padding: 2px 0 2px 12px;
+  border-left: 2px solid var(--copper);
+  color: var(--text);
+  font-size: 12.5px;
+  line-height: 1.45;
+  animation: reveal var(--med) var(--ease-out);
+}
+
+@keyframes reveal {
+  from { opacity: 0; transform: translateY(-3px); }
+  to { opacity: 1; transform: none; }
+}
+
+.warning-panel[hidden] {
+  display: none;
+}
+
+.warning-panel strong {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.warning-panel ul {
+  margin: 2px 0 0;
+  padding-left: 16px;
+}
+
+.warning-panel li::marker {
+  color: var(--muted);
+}
+
+.warning-panel li + li {
+  margin-top: 3px;
+}
+
+.field-label {
+  display: block;
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.filename-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px;
+  margin-top: -6px;
+}
+
+input,
+textarea {
+  width: 100%;
+  border: 1px solid var(--rule);
+  border-radius: 0;
+  outline: none;
+  background: var(--paper);
+  color: var(--ink);
+  transition: border-color var(--fast) var(--ease-out);
+}
+
+input:hover,
+textarea:hover {
+  border-color: var(--rule-strong);
+}
+
+input:focus,
+textarea:focus {
+  border-color: var(--accent);
+}
+
+input {
+  min-width: 0;
+  height: 34px;
+  padding: 0 10px;
+  font-size: 13px;
+}
+
+.preview-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: -6px;
+}
+
+.preview-heading span {
+  color: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+textarea {
+  min-height: 90px;
+  flex: 1;
+  resize: vertical;
+  padding: 12px 14px;
+  background: var(--wash);
+  font: 400 11.5px/1.6 var(--mono);
+  white-space: pre;
+}
+
+textarea, #filename { font-feature-settings: "calt" 0; }
+
+.actions {
+  display: grid;
+  grid-template-columns: 1fr 1.35fr;
+  gap: 6px;
+}
+
+.primary-button,
+.secondary-button {
+  min-height: 36px;
+  border-radius: 0;
+  padding: 0 14px;
+  font-size: 13px;
+  font-weight: 500;
+  transition: background-color var(--fast) var(--ease-out), border-color var(--fast) var(--ease-out), color var(--fast) var(--ease-out);
+}
+
+.primary-button {
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+
+.primary-button:not(:disabled):hover {
+  border-color: var(--accent-hover);
+  background: var(--accent-hover);
+}
+
+.secondary-button {
+  border: 1px solid var(--rule-strong);
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.secondary-button:not(:disabled):hover {
+  background: var(--wash);
+}
+
+.primary-button:not(:disabled):active,
+.secondary-button:not(:disabled):active {
+  filter: brightness(0.96);
+}
+
+.privacy {
+  margin: -2px 0 0;
+  color: var(--muted);
+  font-size: 11.5px;
+}
