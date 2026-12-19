@@ -1,12 +1,14 @@
 # Page to Markdown
 
+[![Tests](https://github.com/asenju/page-to-markdown/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/asenju/page-to-markdown/actions/workflows/tests.yml)
+
 Save a web page or a selected passage as Markdown. Edit the text in Chrome, then copy it into your notes or download a `.md` file. The extension runs locally without an account or API key.
 
 ![Page to Markdown showing an editable preview in Chrome](docs/preview.png)
 
 ## Install in Chrome
 
-1. Download this repository as a ZIP and extract it, or clone it. No build step is required.
+1. [Download Page to Markdown for Chrome](https://github.com/asenju/page-to-markdown/releases/latest/download/page-to-markdown.zip) and extract the ZIP, or clone this repository. There’s no build step.
 2. Open `chrome://extensions` in Chrome 109 or later and turn on **Developer mode**.
 3. Click **Load unpacked** and choose the folder that contains `manifest.json`.
 4. Open Chrome's Extensions menu and pin **Page to Markdown** for quick access.
