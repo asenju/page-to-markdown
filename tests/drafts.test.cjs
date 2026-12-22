@@ -31,6 +31,10 @@ function start(store, UrlClass = URL) {
       store.writes++;
     }
   };
+  local.remove = async (keys) => {
+    if (store.fail) throw new Error("Storage unavailable");
+    for (const key of [].concat(keys)) delete store.data[key];
+  };
   if (fs.existsSync(script)) {
     vm.runInNewContext(fs.readFileSync(script, "utf8"), {
       chrome: { runtime, storage: { local } }, TextEncoder, URL: UrlClass
@@ -160,4 +164,17 @@ test("worker ignores other protocols and rejects content scripts, malformed URLs
   assert.equal((await send("bogus", page)).ok, false);
   assert.equal((await save({ markdown: "partial" })).ok, false);
   assert.equal(store.writes, 0);
+});
+
+test("clear removes the draft index and every slot, after queued saves, and nothing else", async () => {
+  const store = storage();
+  const { save, get, send } = start(store);
+  const saves = [save(draft("1")), save(draft("2"), page + "2")];
+  store.data["pageToMarkdownDraft:19"] = draft("orphan");
+  const cleared = send("clear");
+  await Promise.all(saves);
+  assert.deepEqual(await cleared, { ok: true, draft: null });
+  assert.deepEqual(store.data, { settings: { unrelated: true } });
+  assert.equal((await get()).draft, null);
+  assert.equal((await send("clear", undefined, {}, { id: "other" })).ok, false);
 });

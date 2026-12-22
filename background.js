@@ -22,13 +22,18 @@ async function handleDraft({ action, url, draft, expectedRevision }, sender) {
   if (sender.id !== chrome.runtime.id || !sender.url?.startsWith(chrome.runtime.getURL(""))) {
     throw new Error("Open Page to Markdown to access drafts.");
   }
+  const local = chrome.storage.local;
+  if (action === "clear") {
+    // Every slot, so text left behind by an earlier failure goes too.
+    await local.remove([INDEX, ...Array.from({ length: LIMIT }, (_, slot) => slotKey(slot))]);
+    return null;
+  }
   try {
     new URL(typeof url === "string" ? url : "");
   } catch {
     throw new Error("Couldn’t identify the page for this draft.");
   }
 
-  const local = chrome.storage.local;
   const { [INDEX]: index = [] } = await local.get(INDEX);
   const current = index.find((entry) => entry.url === url);
   if (action === "get") {

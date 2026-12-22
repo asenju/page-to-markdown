@@ -199,3 +199,14 @@ test("cancel, timeout and late responses cannot replace a later capture", async 
     assert.equal(ui.markdown.value, "new");
   }
 });
+
+test("download strips leading dots and spaces from a typed filename", async () => {
+  const ui = popup();
+  await ui.start();
+  for (const [typed, saved] of [[".NET 9.md", "NET 9.md"], [" ..env", "env.md"], [".md", "page.md"], ["...", "page.md"]]) {
+    ui.filename.value = typed;
+    await ui.downloadButton.fire();
+    assert.equal(ui.log.downloads.at(-1).filename, saved);
+    URL.revokeObjectURL(ui.log.downloads.at(-1).url);
+  }
+});

@@ -156,8 +156,29 @@ button {
 
 button:enabled:hover { background: var(--wash); }
 
+.confirm {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.confirm[hidden] { display: none; }
+.confirm p { margin-right: auto; color: var(--ink); }
+.confirm button { grid-area: auto; }
+.danger { color: var(--danger); }
+
 @media (max-width: 560px) {
   .template, .row:has(select) { grid-template-columns: 1fr; }
+  .row.drafts { grid-template-columns: 1fr; }
+  .drafts > button {
+    grid-area: auto;
+    justify-self: start;
+    margin-top: 6px;
+  }
   select, input[type="text"] {
     grid-area: auto;
     width: 100%;

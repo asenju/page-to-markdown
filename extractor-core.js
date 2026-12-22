@@ -17,7 +17,6 @@
     "CANVAS",
     "OBJECT",
     "EMBED",
-    "FORM",
     "INPUT",
     "SELECT",
     "OPTION",
@@ -34,12 +33,17 @@
     "DIV",
     "DL",
     "DT",
+    "FIELDSET",
     "FIGCAPTION",
     "FIGURE",
+    "FORM",
+    "LEGEND",
     "MAIN",
     "SECTION",
     "SUMMARY"
   ]);
+
+  const FENCE = /^(?:[ \t]*> ?)*[ \t]*(?:[-+*] |\d+[.)] )?(`{3,}|~{3,})(.*)$/;
 
   function normalizeInline(value) {
     return String(value || "")
@@ -95,7 +99,7 @@
       .replace(/[<>:"/\\|?*\u0000-\u001f]/g, " ")
       .replace(/\s+/g, " ")
       .trim()
-      .replace(/[. ]+$/g, "")
+      .replace(/^[. ]+(md$)?|[. ]+$/gi, "")
       .slice(0, 120);
 
     const filename = cleaned || "page";
@@ -110,7 +114,7 @@
     for (let i = 0; i < lines.length; i++) {
       if (i && i % 2048 === 0) yield characters;
       let line = lines[i];
-      const marker = /^(?:[ \t]*> ?)*[ \t]*(?:[-+*] |\d+[.)] )?(`{3,}|~{3,})(.*)$/.exec(line);
+      const marker = FENCE.exec(line);
       if (fence) {
         if (marker && marker[1].startsWith(fence) && !marker[2].trim()) fence = "";
       } else {
@@ -163,16 +167,104 @@
 
   const LANDMARKS = new Set(["NAV", "HEADER", "FOOTER", "ASIDE"]);
 
-  function isHiddenElement(element, cleanMode) {
-    if (element.hidden || element.getAttribute("aria-hidden") === "true" ||
-        /^(navigation|banner|contentinfo)$/.test(element.getAttribute("role"))) return true;
+  function styleOf(element) {
+    return element.ownerDocument?.defaultView?.getComputedStyle(element) || element.style;
+  }
+
+  // A closed <details> and content-visibility:auto do not show up here, so their text is kept.
+  // "opened" marks a collapsed accordion panel, which counts as shown.
+  function isHiddenElement(element, style, cleanMode, opened) {
+    if (!opened && (element.hidden || style?.display === "none" || style?.contentVisibility === "hidden" ||
+        element.getAttribute("aria-hidden") === "true")) return true;
+    if (/^(banner|contentinfo)$/.test(element.getAttribute("role"))) return true;
     if (!cleanMode) return false;
-    if (LANDMARKS.has(element.tagName)) return true;
-    // display:contents has no box of its own but may have visible descendants.
-    if (element.checkVisibility?.({ checkOpacity: true, checkVisibilityCSS: true })) return false;
-    const style = element.ownerDocument?.defaultView?.getComputedStyle(element) || element.style;
-    if (style?.display === "contents") return false;
-    return !!element.checkVisibility || style?.display === "none" || style?.visibility === "hidden" || style?.opacity === "0";
+    // Opacity has no effect on display:contents, which has no box of its own.
+    return LANDMARKS.has(element.tagName) || element.getAttribute("role") === "navigation" ||
+      (!opened && style?.opacity === "0" && style.display !== "contents");
+  }
+
+  // Unlike display:none, visibility can be turned back on by a descendant.
+  function isInvisible(style, inherited) {
+    return style?.visibility ? style.visibility !== "visible" : inherited;
+  }
+
+  // The closed panels behind an accordion button in a heading or summary.
+  // Menus, dialogs and tabs are not part of the article.
+  function accordionPanels(button) {
+    if (button.getAttribute("aria-expanded") !== "false" || button.getAttribute("role") === "tab" ||
+        !/^(false)?$/.test(button.getAttribute("aria-haspopup") || "")) return [];
+    const root = button.getRootNode?.();
+    return (button.getAttribute("aria-controls") || "").split(/\s+/)
+      .map(id => id && root?.getElementById?.(id))
+      .filter(panel => panel && panel.tagName !== "DIALOG" &&
+        !/^(dialog|alertdialog|menu|tabpanel)$/.test(panel.getAttribute("role")));
+  }
+
+  // textContent limited to the selection and to what the page shows.
+  function shownText(node, invisible, revealed, settings) {
+    const { range } = settings;
+    if (range && !range.intersectsNode(node)) return "";
+    if (node.nodeType === 3) {
+      if (invisible) return "";
+      const value = node.nodeValue || "";
+      return range ? value.slice(node === range.startContainer ? range.startOffset : 0,
+        node === range.endContainer ? range.endOffset : undefined) : value;
+    }
+    if (node.nodeType !== 1) return "";
+    const style = styleOf(node);
+    if (isHiddenElement(node, style, settings.cleanMode)) return "";
+    const hide = !revealed && isInvisible(style, invisible);
+    return Array.from(node.childNodes, child => shownText(child, hide, revealed, settings)).join("");
+  }
+
+  const PREFIX = /^([ \t]*(?:> ?)*[ \t]*(?:(?:[-+*]|\d+\.) )?(?:#{1,6} )?[ \t]*)(.*)$/;
+
+  // Markdown cannot wrap a link or emphasis around blocks. In that case put the
+  // markers inside the lines: every line for emphasis, one line for a link.
+  function wrapBlocks(label, open, close, linkUrl) {
+    const lines = label.split("\n");
+    const targets = [];
+    let fence = "";
+    let blocks = false;
+    lines.forEach((line, index) => {
+      const marker = FENCE.exec(line);
+      if (fence) {
+        if (marker && marker[1].startsWith(fence) && !marker[2].trim()) fence = "";
+      } else if (marker) {
+        fence = marker[1];
+        blocks = true;
+      } else if (!line.trim() || /^\s*(\|.*\||---)$/.test(line)) {
+        blocks = true;
+      } else {
+        const [, prefix, content] = PREFIX.exec(line);
+        if (prefix.trim()) blocks = true;
+        if (content.trim()) targets.push({ index, prefix, content: content.trimEnd() });
+      }
+    });
+    if (!blocks) return open + label + close;
+    const chosen = !linkUrl ? targets :
+      targets.length ? [targets.find(target => /# $/.test(target.prefix)) || targets[0]] : [];
+    for (const { index, prefix, content } of chosen) lines[index] = prefix + open + content + close;
+    // Nothing but code or a table: keep the address on its own line.
+    if (linkUrl && !chosen.length) lines.push("", open + linkUrl + close);
+    return lines.join("\n");
+  }
+
+  // Spaces and line breaks inside an inline tag belong outside its markers.
+  function wrap(text, open, close, linkUrl) {
+    const label = text.trim();
+    if (!label) return text;
+    return text.slice(0, text.length - text.trimStart().length) + wrapBlocks(label, open, close, linkUrl) +
+      text.slice(text.trimEnd().length);
+  }
+
+  // Keeps those outer spaces from doubling up or starting a line.
+  function append(frame, output) {
+    if (!output) return;
+    if (frame.gap && output[0] === " ") output = output.replace(/^ +/, "");
+    if (!output) return;
+    frame.text += output;
+    frame.gap = output[output.length - 1] === " " || output[output.length - 1] === "\n";
   }
 
   function ticksFor(text, minimum) {
@@ -228,7 +320,9 @@
 
   function format(frame, settings) {
     const { node, tag, baseUrl, table, marker, text } = frame;
-    if (tag === "TABLE") return renderTable(table);
+    if (tag === "TABLE") {
+      return frame.invisible && !table.rows.some(row => row.some(Boolean)) ? "" : renderTable(table);
+    }
     if (table && (tag === "TH" || tag === "TD")) {
       addCell(table, node, text);
       return "";
@@ -249,7 +343,7 @@
       return src ? "![" + alt + "](" + src.replace(/\)/g, "%29") + ")" : alt;
     }
     if (!text) return "";
-    if (BLOCK_TAGS.has(tag)) return /\S/.test(text) ? "\n" + text + "\n" : "";
+    if (BLOCK_TAGS.has(tag)) return /\S/.test(text) ? "\n" + text.replace(/^ +/, "") + "\n" : "";
     if (tag === "OL" || tag === "UL") return "\n" + text + "\n";
     if (tag === "LI") {
       const body = text.trim();
@@ -268,14 +362,12 @@
     switch (tag) {
       case "P": return text.trim() ? "\n\n" + text.trim() + "\n\n" : "";
       case "A": {
-        const label = text.trim();
-        if (!label) return "";
         const href = absoluteUrl(node.getAttribute("href"), baseUrl, settings.stripTracking);
-        return href ? "[" + label + "](" + href.replace(/\)/g, "%29") + ")" : label;
+        return href ? wrap(text, "[", "](" + href.replace(/\)/g, "%29") + ")", href) : text;
       }
-      case "STRONG": case "B": return text.trim() ? "**" + text.trim() + "**" : "";
-      case "EM": case "I": return text.trim() ? "_" + text.trim() + "_" : "";
-      case "DEL": case "S": return text.trim() ? "~~" + text.trim() + "~~" : "";
+      case "STRONG": case "B": return wrap(text, "**", "**");
+      case "EM": case "I": return wrap(text, "_", "_");
+      case "DEL": case "S": return wrap(text, "~~", "~~");
       default: return text;
     }
   }
@@ -303,10 +395,12 @@
   // A single iterative walk powers synchronous callers and cooperative capture.
   // Each stack entry holds the next child and, for ordered lists, the next marker.
   function* walk(element, baseUrl, settings) {
-    const stack = [{ children: [element], index: 0, text: "", baseUrl }];
+    const keepButtons = !!element.closest?.("h1, h2, h3, h4, h5, h6, summary");
+    const stack = [{ children: [element], index: 0, text: "", baseUrl, keepButtons }];
     let visits = 0;
     let characters = 0;
     const range = settings.range;
+    const panels = new Set();
     while (stack.length) {
       if (++visits % 512 === 0) yield characters;
       const parent = stack[stack.length - 1];
@@ -317,20 +411,23 @@
         if (settings.sections?.has(parent.node)) settings.sections.set(parent.node, cleanMarkdown(output));
         const container = stack[stack.length - 1];
         if (container.tag === "LI" && (parent.tag === "UL" || parent.tag === "OL") && output) {
-          container.text = container.text.trimEnd() + "\n" + output.trimStart();
+          container.text = container.text.trimEnd() + "\n";
+          container.gap = true;
+          append(container, output.trimStart());
         } else {
-          container.text += output;
+          append(container, output);
         }
         continue;
       }
       const node = parent.children[parent.index++];
       if (!node || (range && !range.intersectsNode(node))) continue;
       if (node.nodeType === 3) {
+        if (parent.invisible) continue;
         let value = node.nodeValue || "";
         if (range) value = value.slice(node === range.startContainer ? range.startOffset : 0,
           node === range.endContainer ? range.endOffset : undefined);
         if (value.length <= 65536) {
-          parent.text += escapeText(value.replace(/\s+/g, " "));
+          append(parent, escapeText(value.replace(/\s+/g, " ")));
         } else {
           // Long unbroken text nodes need checkpoints even when the DOM is shallow.
           let escaped = "";
@@ -342,7 +439,7 @@
             escaped += escapeLiterals(piece);
             yield characters + Math.min(value.length, i + 65536);
           }
-          parent.text += escapeLineStart(escaped);
+          append(parent, escapeLineStart(escaped));
         }
         characters += value.length;
         continue;
@@ -354,19 +451,26 @@
         parent.next = integerAttr(node, "value", parent.next);
         marker = parent.next++ + ".";
       }
-      if (node.nodeType === 1 && (SKIPPED_TAGS.has(tag) || isHiddenElement(node, settings.cleanMode))) continue;
-      const frame = { node, tag, marker, baseUrl: parent.baseUrl, table: parent.table, index: 0, text: "" };
+      let style;
+      let revealed = parent.revealed;
+      if (node.nodeType === 1) {
+        if (SKIPPED_TAGS.has(tag) && !(tag === "BUTTON" && parent.keepButtons)) continue;
+        style = styleOf(node);
+        const opened = panels.has(node);
+        if (isHiddenElement(node, style, settings.cleanMode, opened)) continue;
+        // Descendants inherit a panel's visibility:hidden, so it cannot be judged inside one.
+        if (opened && isInvisible(style, false)) revealed = true;
+        if (tag === "BUTTON" && parent.keepButtons) for (const panel of accordionPanels(node)) panels.add(panel);
+      }
+      const invisible = !revealed && isInvisible(style, parent.invisible);
+      if (invisible && /^(IMG|BR|HR|PRE|CODE)$/.test(tag)) continue;
+      const frame = { node, tag, marker, invisible, revealed, baseUrl: parent.baseUrl, table: parent.table, index: 0, text: "" };
+      frame.keepButtons = parent.keepButtons || /^(H[1-6]|SUMMARY)$/.test(tag);
       if (tag === "OL") frame.next = integerAttr(node, "start", 1);
       if (tag === "TABLE") frame.table = { rows: [], spans: [], width: 0 };
       if (tag === "TR" && frame.table) frame.table.rows.push([]);
       if (tag === "PRE" || tag === "CODE") {
-        frame.text = node.textContent || "";
-        if (range && (node.contains(range.startContainer) || node.contains(range.endContainer))) {
-          const part = range.cloneRange();
-          if (!node.contains(range.startContainer)) part.setStart(node, 0);
-          if (!node.contains(range.endContainer)) part.setEnd(node, node.childNodes.length);
-          frame.text = part.toString();
-        }
+        frame.text = Array.from(node.childNodes, child => shownText(child, false, revealed, settings)).join("");
         characters += frame.text.length;
         frame.children = [];
       } else {

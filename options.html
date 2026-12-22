@@ -28,7 +28,7 @@
           </div>
           <div class="row">
             <label for="cleanMode">Clean mode</label>
-            <span id="cleanModeHelp">Skip hidden content, navigation, headers, footers and sidebars.</span>
+            <span id="cleanModeHelp">Also skip navigation, headers, footers, sidebars and fully transparent content.</span>
             <input id="cleanMode" type="checkbox" aria-describedby="cleanModeHelp">
           </div>
           <div class="row">
@@ -79,6 +79,16 @@
             <label for="autosave">Save drafts</label>
             <span id="autosaveHelp">Save edits on this device and restore them when you reopen the same URL.</span>
             <input id="autosave" type="checkbox" aria-describedby="autosaveHelp">
+          </div>
+          <div class="row drafts">
+            <label for="deleteDrafts">Saved drafts</label>
+            <span id="deleteDraftsHelp">Remove every draft saved on this device.</span>
+            <button id="deleteDrafts" type="button" aria-describedby="deleteDraftsHelp">Delete saved drafts</button>
+            <div id="draftConfirm" class="confirm" role="group" aria-labelledby="draftQuestion" hidden>
+              <p id="draftQuestion">Delete all saved drafts? This cannot be undone.</p>
+              <button id="keepDrafts" type="button">Keep drafts</button>
+              <button id="confirmDelete" type="button" class="danger">Delete</button>
+            </div>
           </div>
           <div class="row">
             <label for="shortcuts">Keyboard shortcuts</label>

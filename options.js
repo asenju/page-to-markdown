@@ -5,6 +5,10 @@
   const reset = document.getElementById("reset");
   const status = document.getElementById("status");
   const template = document.getElementById("filenameTemplate");
+  const deleteDrafts = document.getElementById("deleteDrafts");
+  const draftConfirm = document.getElementById("draftConfirm");
+  const keepDrafts = document.getElementById("keepDrafts");
+  const confirmDelete = document.getElementById("confirmDelete");
   let current;
   let revision = 0;
 
@@ -57,6 +61,26 @@
     } catch {
       display(current);
       notice("Couldn’t reset settings. Check Chrome’s storage and try again.", true);
+    }
+  });
+
+  function askToDelete(asking) {
+    draftConfirm.hidden = !asking;
+    deleteDrafts.disabled = asking;
+    (asking ? keepDrafts : deleteDrafts).focus();
+  }
+
+  deleteDrafts.addEventListener("click", () => askToDelete(true));
+  keepDrafts.addEventListener("click", () => askToDelete(false));
+  confirmDelete.addEventListener("click", async () => {
+    revision++;
+    askToDelete(false);
+    try {
+      const response = await chrome.runtime.sendMessage({ type: "PAGE_TO_MARKDOWN_DRAFT", action: "clear" });
+      if (!response?.ok) throw new Error();
+      notice("Saved drafts deleted.");
+    } catch {
+      notice("Couldn’t delete saved drafts. Reload this page and try again.", true);
     }
   });
 

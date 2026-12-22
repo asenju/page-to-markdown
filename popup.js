@@ -50,7 +50,7 @@
       .replace(/[<>:"/\\|?*\u0000-\u001f]/g, " ")
       .replace(/\s+/g, " ")
       .trim()
-      .replace(/[. ]+$/g, "")
+      .replace(/^[. ]+(md$)?|[. ]+$/gi, "")
       .slice(0, 124);
     return /\.md$/i.test(cleaned) ? cleaned : `${cleaned || "page"}.md`;
   }

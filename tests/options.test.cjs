@@ -120,10 +120,13 @@ test("options page has a labeled control and description for every setting", () 
 
 function openOptions({ context }) {
   const nodes = {};
-  for (const id of [...Object.keys(defaults), "preferences", "status", "reset"]) {
+  const extra = ["preferences", "status", "reset", "deleteDrafts", "draftConfirm", "confirmDelete", "keepDrafts"];
+  for (const id of [...Object.keys(defaults), ...extra]) {
     nodes[id] = {
       id, type: typeof defaults[id] === "boolean" ? "checkbox" : "text",
       disabled: ["preferences", "reset", "filenameTemplate"].includes(id),
+      hidden: id === "draftConfirm",
+      focus() {},
       addEventListener(name, fn) { this[name] = fn; }
     };
   }
@@ -180,4 +183,29 @@ test("template input saves before tab close without overwriting text still being
   input.value += "{title}";
   await input.input({ target: input });
   assert.equal(api.values.filenameTemplate, "{date} {title}");
+});
+
+test("deleting saved drafts asks first and reports the result", async () => {
+  const api = fixture();
+  const sent = [];
+  let reply = { ok: true, draft: null };
+  api.context.chrome.runtime = { sendMessage: async (message) => { sent.push({ ...message }); return reply; } };
+  const ui = openOptions(api);
+  await new Promise(setImmediate);
+  ui.deleteDrafts.click();
+  assert.equal(ui.draftConfirm.hidden, false);
+  assert.equal(sent.length, 0);
+  ui.keepDrafts.click();
+  assert.equal(ui.draftConfirm.hidden, true);
+  assert.equal(sent.length, 0);
+  ui.deleteDrafts.click();
+  await ui.confirmDelete.click();
+  assert.deepEqual(sent, [{ type: "PAGE_TO_MARKDOWN_DRAFT", action: "clear" }]);
+  assert.equal(ui.draftConfirm.hidden, true);
+  assert.equal(ui.status.textContent, "Saved drafts deleted.");
+  reply = { ok: false };
+  ui.deleteDrafts.click();
+  await ui.confirmDelete.click();
+  assert.match(ui.status.textContent, /couldn.t delete/i);
+  assert.equal(ui.status.className, "error");
 });

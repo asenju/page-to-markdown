@@ -11,6 +11,12 @@ test("sanitizeFilename removes path and reserved filename characters", () => {
   assert.equal(core.sanitizeFilename("Existing.md"), "Existing.md");
 });
 
+test("sanitizeFilename strips leading dots and spaces and keeps a fallback name", () => {
+  assert.equal(core.sanitizeFilename(".NET 9: What's new?"), "NET 9 What's new.md");
+  assert.equal(core.sanitizeFilename(" . .hidden. "), "hidden.md");
+  for (const empty of ["...", ". .", ".md", "?"]) assert.equal(core.sanitizeFilename(empty), "page.md");
+});
+
 test("yamlQuote escapes values without creating new frontmatter lines", () => {
   assert.equal(core.yamlQuote('A "quoted"\nvalue'), '"A \\"quoted\\"\\nvalue"');
 });

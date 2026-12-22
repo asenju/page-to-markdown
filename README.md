@@ -33,18 +33,19 @@ When you edit the text or filename, the extension saves a draft on this device u
 
 - The extension keeps up to 20 drafts within 4 MiB. When it reaches either limit, it removes the oldest drafts first. If a draft is too large, copy or download it before closing the popup.
 - Turn off **Settings > Save drafts** to stop saving and restoring edits. Turning it off or choosing **Reset to defaults** leaves existing drafts on the device.
+- Choose **Settings > Delete saved drafts** to remove every saved draft. A popup that is still open can save its draft again if you keep editing.
 
 ## Customize the export
 
 Open **Settings** in the popup. Capture and formatting changes apply to the next capture.
 
-- **Capture** uses selected text by default. Turn on **Clean mode** to skip hidden elements, navigation, headers, footers and sidebars. Large pages show progress and a cancel button by default.
+- **Capture** uses selected text by default. Content hidden on the page is always left out. Turn on **Clean mode** to also skip navigation, headers, footers, sidebars and fully transparent content. Large pages show progress and a cancel button by default.
 - **Markdown** includes a YAML header and image links by default. You can keep only the title and source in the header, omit it, use image alt text, drop images or add a table of contents. Code blocks keep language labels when the page supplies them.
 - **Downloads** asks where to save the file. Turn on **Skip Save As** to save directly to `Downloads/Markdown/`. The default filename uses the page title or profile name. A custom template can combine `{title}`, `{site}` and `{date}` (UTC).
 
 ## Capture limits
 
-The extension can only read content the page has loaded. Chrome blocks protected pages such as `chrome://` pages and the Chrome Web Store. The extension can read open shadow roots and accessible same-origin frames. It cannot read closed shadow roots or frames from another origin.
+The extension can only read content the page has loaded. Closed `<details>` sections are included, and so are closed accordions that follow the standard pattern (a button in a heading with `aria-expanded` and `aria-controls`). Other collapsed panels and inactive tabs are left out, so open them before capturing. Chrome blocks protected pages such as `chrome://` pages and the Chrome Web Store. The extension can read open shadow roots and accessible same-origin frames. It cannot read closed shadow roots or frames from another origin.
 
 On LinkedIn, clear any text selection and expand the sections you need before opening the popup. Open the full **Skills** view to capture the skills loaded there. The export includes the profile text and a summary of available details such as name, headline, location, connection date and shared connections. LinkedIn can change its layout, so check the captured text if a summary field is missing.
 
