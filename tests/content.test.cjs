@@ -85,6 +85,19 @@ test("SPA capture reads live title, URL and filename on every call", async () =>
   assert.match((await fixture.read({ stripTracking: false })).markdown, /utm_campaign/);
 });
 
+test("parentheses in source, link and image URLs stay inside Markdown destinations", async () => {
+  const source = "https://example.org/wiki/Mercury_(planet)";
+  const main = el("MAIN", [
+    el("H2", [el("A", ["Orbit"], { href: "/orbit(1)#data" })]),
+    el("IMG", [], { alt: "Map", src: "/map(2).png" })
+  ]);
+  const { markdown } = await page(main, source).read({ tableOfContents: true });
+  assert.ok(markdown.includes(`[${source}](<${source}>)`));
+  assert.ok(markdown.includes("## [Orbit](<https://example.org/orbit(1)#data>)"));
+  assert.ok(markdown.includes("![Map](<https://example.org/map(2).png>)"));
+  assert.ok(markdown.includes("- [Orbit](#orbit)"));
+});
+
 test("all 400 articles are captured once in DOM order without ranking by innerText", async () => {
   const cards = Array.from({ length: 400 }, (_, i) => el("ARTICLE", ["FEED-CARD-" + i + " " + "body ".repeat(100)]));
   let reads = 0;
