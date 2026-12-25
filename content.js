@@ -194,7 +194,7 @@
       if (fence) continue;
       const heading = /^(#{1,6}) (.+)$/.exec(line);
       if (!heading) continue;
-      const label = heading[2].replace(/!?\[([^\]]+)\]\([^)]+\)/g, "$1").replace(/[`*\\]/g, "");
+      const label = heading[2].replace(/!?\[([^\]]+)\]\((?:<[^>]+>|[^)]+)\)/g, "$1").replace(/[`*\\]/g, "");
       const base = label.toLowerCase().replace(/[^\p{L}\p{M}\p{N}\s_-]/gu, "").trim().replace(/\s/g, "-");
       if (!base) continue;
       let slug = base;
@@ -236,7 +236,7 @@
       `- **Headline / current role:** ${topCard.headline || "Not visible"}`,
       `- **Location:** ${topCard.location || "Not visible"}`,
       `- **Connection date:** ${connectionDate || "Not visible on this page"}`,
-      `- **Profile:** [${source}](${source})`,
+      `- **Profile:** [${source}](${core.markdownDestination(source)})`,
       `- **Captured:** ${capturedAt}`
     ];
 
@@ -276,7 +276,7 @@
     const parts = [
       `# ${core.escapeMarkdown(title)}`,
       "",
-      `- **Source:** [${source}](${source.replace(/\)/g, "%29")})`,
+      `- **Source:** [${source}](${core.markdownDestination(source)})`,
       `- **Captured:** ${capturedAt}`
     ];
     if (!settings.range) {

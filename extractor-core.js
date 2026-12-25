@@ -1,7 +1,7 @@
 (function initializeProfileExportCore(global) {
   "use strict";
 
-  if (global.ProfileExportCore?.elementToMarkdownAsync) {
+  if (global.ProfileExportCore?.markdownDestination) {
     if (typeof module !== "undefined" && module.exports) {
       module.exports = global.ProfileExportCore;
     }
@@ -163,6 +163,10 @@
     } catch {
       return "";
     }
+  }
+
+  function markdownDestination(url) {
+    return /[()]/.test(url) ? "<" + url + ">" : url;
   }
 
   const LANDMARKS = new Set(["NAV", "HEADER", "FOOTER", "ASIDE"]);
@@ -340,7 +344,7 @@
       const alt = escapeMarkdown(node.getAttribute("alt"));
       if (settings.images === "alt") return alt;
       const src = absoluteUrl(node.currentSrc || node.getAttribute("src"), baseUrl, settings.stripTracking);
-      return src ? "![" + alt + "](" + src.replace(/\)/g, "%29") + ")" : alt;
+      return src ? "![" + alt + "](" + markdownDestination(src) + ")" : alt;
     }
     if (!text) return "";
     if (BLOCK_TAGS.has(tag)) return /\S/.test(text) ? "\n" + text.replace(/^ +/, "") + "\n" : "";
@@ -363,7 +367,7 @@
       case "P": return text.trim() ? "\n\n" + text.trim() + "\n\n" : "";
       case "A": {
         const href = absoluteUrl(node.getAttribute("href"), baseUrl, settings.stripTracking);
-        return href ? wrap(text, "[", "](" + href.replace(/\)/g, "%29") + ")", href) : text;
+        return href ? wrap(text, "[", "](" + markdownDestination(href) + ")", href) : text;
       }
       case "STRONG": case "B": return wrap(text, "**", "**");
       case "EM": case "I": return wrap(text, "_", "_");
@@ -508,6 +512,7 @@
     cleanMarkdown,
     elementToMarkdown,
     elementToMarkdownAsync,
+    markdownDestination,
     stripTracking,
     escapeMarkdown,
     escapeText,
